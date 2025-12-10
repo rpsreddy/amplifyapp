@@ -1,0 +1,182 @@
+version: 0.2
+# AWS CodeBuild Build Specification
+# This file is used when building with AWS CodeBuild instead of Amplify's native build
+# Useful for custom CI/CD pipelines with CodePipeline
+
+# Environment variables from Parameter Store or Secrets Manager
+# env:
+#   parameter-store:
+#     API_KEY: /myapp/api-key
+#   secrets-manager:
+#     DB_PASSWORD: prod/db:password
+#   variables:
+#     NODE_ENV: production
+
+phases:
+  install:
+    # Install runtime and dependencies
+    runtime-versions:
+      nodejs: 18  # Specify Node.js version (12, 14, 16, 18, 20)
+      # python: 3.11  # For Python applications
+      # java: corretto17  # For Java applications
+      # dotnet: 6.0  # For .NET applications
+      
+    commands:
+      - echo "Installing dependencies..."
+      - echo "Build started on `date`"
+      
+      # Update npm to latest version (optional)
+      # - npm install -g npm@latest
+      
+      # For projects using Amplify CLI
+      # - npm install -g @aws-amplify/cli
+      
+      # Install project dependencies
+      - npm ci
+      # For Yarn users:
+      # - yarn install --frozen-lockfile
+      
+      # Install additional build tools if needed
+      # - apt-get update
+      # - apt-get install -y some-package
+      
+  pre_build:
+    commands:
+      - echo "Pre-build phase started on `date`"
+      
+      # Run linting
+      # - npm run lint
+      
+      # Run type checking for TypeScript
+      # - npm run type-check
+      
+      # Run security audit
+      # - npm audit --audit-level=moderate
+      
+      # Configure AWS credentials if needed
+      # - aws configure set region $AWS_REGION
+      
+      # Pull Amplify environment (if using Amplify backend)
+      # - amplify pull --appId $AMPLIFY_APP_ID --envName $AMPLIFY_ENV
+      
+  build:
+    commands:
+      - echo "Build phase started on `date`"
+      
+      # Build the application
+      - npm run build
+      
+      # Framework-specific build commands:
+      # React (CRA): npm run build
+      # Next.js: npm run build && npm run export (for static)
+      # Vue: npm run build
+      # Angular: npm run build -- --configuration production
+      # Gatsby: npm run build
+      
+      # Run unit tests
+      # - npm run test:ci
+      
+      # Generate code coverage reports
+      # - npm run test:coverage
+      
+      # Build Docker image (if containerizing)
+      # - docker build -t $IMAGE_REPO_NAME:$IMAGE_TAG .
+      # - docker tag $IMAGE_REPO_NAME:$IMAGE_TAG $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$IMAGE_REPO_NAME:$IMAGE_TAG
+      
+  post_build:
+    commands:
+      - echo "Post-build phase started on `date`"
+      
+      # Run integration tests
+      # - npm run test:integration
+      
+      # Run end-to-end tests
+      # - npm run test:e2e
+      
+      # Generate build information file
+      - echo "Build completed on `date`" > build-info.txt
+      - echo "Commit SHA - $CODEBUILD_RESOLVED_SOURCE_VERSION" >> build-info.txt
+      
+      # Push Docker image to ECR (if using containers)
+      # - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+      # - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$IMAGE_REPO_NAME:$IMAGE_TAG
+      
+      # Invalidate CloudFront cache (if needed)
+      # - aws cloudfront create-invalidation --distribution-id $CLOUDFRONT_DISTRIBUTION_ID --paths "/*"
+      
+      # Send notifications
+      # - aws sns publish --topic-arn $SNS_TOPIC_ARN --message "Build completed successfully"
+      
+      - echo "Build completed successfully on `date`"
+
+# Artifacts to be uploaded to S3 or used by CodePipeline
+artifacts:
+  files:
+    - '**/*'
+  # Adjust base-directory based on your framework
+  # Create React App: build
+  # Next.js: .next or out
+  # Vue: dist
+  # Angular: dist/your-app-name
+  # Gatsby: public
+  base-directory: build
+  
+  # Optional: Create a separate artifact for test results
+  # secondary-artifacts:
+  #   coverage:
+  #     files:
+  #       - 'coverage/**/*'
+  #     name: coverage-report
+
+# Cache dependencies to speed up subsequent builds
+cache:
+  paths:
+    - 'node_modules/**/*'
+    # Framework-specific cache paths
+    # Next.js
+    # - '.next/cache/**/*'
+    # Gatsby
+    # - '.cache/**/*'
+    # - 'public/**/*'
+    # Maven (Java)
+    # - '/root/.m2/**/*'
+    # Gradle (Java)
+    # - '/root/.gradle/**/*'
+    # pip (Python)
+    # - '$HOME/.cache/pip/**/*'
+
+# Reports configuration for test results and code coverage
+# reports:
+#   jest_reports:
+#     files:
+#       - 'coverage/clover.xml'
+#     file-format: 'CLOVERXML'
+#   junit_reports:
+#     files:
+#       - 'test-results/junit.xml'
+#     file-format: 'JUNITXML'
+#   code_coverage:
+#     files:
+#       - 'coverage/cobertura-coverage.xml'
+#     file-format: 'COBERTURAXML'
+
+# Batch configuration for running multiple builds
+# batch:
+#   fast-fail: true
+#   build-list:
+#     - identifier: build1
+#       env:
+#         variables:
+#           NODE_ENV: staging
+#     - identifier: build2
+#       env:
+#         variables:
+#           NODE_ENV: production
+
+# Notes:
+# 1. Set environment variables in CodeBuild project console or via Parameter Store/Secrets Manager
+# 2. Ensure CodeBuild service role has necessary permissions (S3, CloudFront, ECR, etc.)
+# 3. Use CodeBuild environment variables: $AWS_REGION, $CODEBUILD_RESOLVED_SOURCE_VERSION, etc.
+# 4. Enable CloudWatch Logs in CodeBuild project for build logs
+# 5. Use artifacts for deployment to S3, Elastic Beanstalk, or ECS
+# 6. Consider using CodePipeline for orchestrating multiple stages
